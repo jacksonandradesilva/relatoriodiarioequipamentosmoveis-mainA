@@ -244,6 +244,20 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        @media (max-width: 600px) {
+            .export-options {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
         
         .notification {
             position: fixed;
@@ -267,6 +281,59 @@
         
         .notification.show {
             opacity: 1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .modal-content h2 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: black;
         }
 
         @page { size: A4; margin: 15mm; }
@@ -296,6 +363,19 @@
             
             .export-options {
                 flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            h1 {
+                font-size: 1.4rem;
+            }
+            
+            .btn {
+                padding: 12px 15px;
             }
         }
         
@@ -345,6 +425,23 @@
 </head>
 <body>
     <div id="notification" class="notification"></div>
+    
+    <div id="whatsappModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeWhatsAppModal()">&times;</span>
+            <h2>✅ Relatório Pronto!</h2>
+            <p>Seu PDF foi gerado com sucesso!</p>
+            <p>Agora vamos copiar o relatório para o WhatsApp...</p>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmWhatsAppShare()">
+                    Continuar para WhatsApp
+                </button>
+                <button class="btn btn-danger" onclick="closeWhatsAppModal()">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
     
     <header>
         <div class="container">
@@ -457,6 +554,19 @@
                             <path d="M10 9H9H8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         Exportar PDF
+                    </button>
+                    <button class="btn" style="background-color: #ff6b6b; color: white;" id="export-pdf-whatsapp" title="Gera PDF e envia para WhatsApp">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg" style="margin-right: 5px;">
+                            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                            <path d="M14 2V8H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        PDF → WhatsApp
+                    </button>
+                    <button class="btn" style="background-color: #25D366; color: white;" id="export-whatsapp">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.67-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.076 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421-7.403h-.004a9.87 9.87 0 00-4.991 1.523A9.847 9.847 0 005.6 16.322a9.827 9.827 0 001.563 5.072l.064.1 6.592-.007 3.872-3.826c.24-.239.52-.82.52-1.65V6.477c0-.83-.28-1.411-.52-1.65L16.2 1.013c-.24-.239-.82-.52-1.65-.52H6.477c-.83 0-1.411.28-1.65.52L.933 4.827C.694 5.066.414 5.647.414 6.477v10.046c0 .83.28 1.411.52 1.65l3.854 3.826h6.592l-.064-.1a9.827 9.827 0 001.563-5.072A9.847 9.847 0 0011.051 6.979a9.87 9.87 0 00-4.991-1.523"/>
+                        </svg>
+                        Copiar para WhatsApp
                     </button>
                     <button class="btn btn-primary" id="print-report">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -748,7 +858,7 @@
         }
         
         // Exportar para PDF
-        async function exportToPDF() {
+        async function exportToPDF(sendToWhatsApp = false) {
             // Verificar se existem atividades
             if (activities.length === 0) {
                 showNotification('Não há atividades para exportar.', 'error');
@@ -882,10 +992,10 @@
             const tableData = activities.map(activity => {
                 const timeLabel = activity.startTime ? `${activity.startTime} - ${activity.endTime}` : (activity.time || '-');
 
-                const descText = activity.description ? doc.splitTextToSize(activity.description, descColWidth) : ['-'];
-                const pendText = activity.pendencia ? doc.splitTextToSize(activity.pendencia, pendColWidth) : ['-'];
+                const descText = activity.description ? activity.description : '-';
+                const pendText = activity.pendencia ? activity.pendencia : '-';
 
-                // Garantir que cada célula esteja em formato aceito (array para múltiplas linhas)
+                // Retornar dados simples sem quebra manual
                 return [
                     timeLabel,
                     activity.technician,
@@ -902,8 +1012,8 @@
                 head: [['Horário', 'Equipe', 'Equipamento', 'Tipo', 'Descrição', 'Pendência']],
                 body: tableData,
                 margin: { left: margin, right: margin },
-                styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-                headStyles: { fillColor: [52, 152, 219] },
+                styles: { fontSize: 8, cellPadding: 3, overflow: 'linebreak', valign: 'top' },
+                headStyles: { fillColor: [52, 152, 219], textColor: 255 },
                 alternateRowStyles: { fillColor: [236, 240, 241] },
                 tableWidth: 'auto',
                 columnStyles: {
@@ -911,8 +1021,8 @@
                     1: { cellWidth: colTecnico },
                     2: { cellWidth: colEquip },
                     3: { cellWidth: colTipo },
-                    4: { cellWidth: descColWidth },
-                    5: { cellWidth: pendColWidth }
+                    4: { cellWidth: descColWidth, wrapText: true },
+                    5: { cellWidth: pendColWidth, wrapText: true }
                 }
             });
             
@@ -921,6 +1031,13 @@
             doc.save(fileName);
             
             showNotification('PDF gerado com sucesso!', 'success');
+
+            // Se solicitado, mostrar modal para compartilhar no WhatsApp
+            if (sendToWhatsApp) {
+                setTimeout(() => {
+                    showWhatsAppModal();
+                }, 1500);
+            }
         }
         
         // Imprimir relatório
@@ -942,6 +1059,98 @@
                 showNotification('Relatório limpo com sucesso!', 'success');
             }
         }
+
+        // Exportar para WhatsApp (formato texto)
+        function exportToWhatsApp() {
+            if (activities.length === 0) {
+                showNotification('Não há atividades para exportar.', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const dateString = now.toLocaleDateString('pt-BR', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            const timeString = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            const typeNames = {
+                'preventiva': '🔧 Preventiva',
+                'corretiva': '⚙️ Corretiva',
+                'preditiva': '📊 Preditiva',
+                'instalacao': '📦 Instalação',
+                'inspecao': '🔍 Inspeção',
+                'outro': '📋 Outro'
+            };
+
+            let text = '*╔════════════════════════════════════╗*\n';
+            text += '*║  📋 RELATÓRIO DIÁRIO - MANUTENÇÃO  ║*\n';
+            text += '*╚════════════════════════════════════╝*\n\n';
+
+            // Data e hora
+            text += `📅 *Data:* ${dateString}\n`;
+            text += `🕐 *Horário:* ${timeString}\n`;
+            text += `🏢 *Unidade:* Mina - Equipamentos Moveis\n\n`;
+
+            // Resumo
+            const total = activities.length;
+            const preventive = activities.filter(a => a.type === 'preventiva').length;
+            const corrective = activities.filter(a => a.type === 'corretiva').length;
+            const other = total - preventive - corrective;
+
+            text += '*📊 RESUMO DO DIA*\n';
+            text += `✅ Total: ${total} atividade${total !== 1 ? 's' : ''}\n`;
+            text += `🔧 Preventivas: ${preventive}\n`;
+            text += `⚙️ Corretivas: ${corrective}\n`;
+            text += `📋 Outras: ${other}\n\n`;
+
+            // Atividades
+            text += '*═══════════════════════════════════*\n';
+            text += '*📝 ATIVIDADES REALIZADAS*\n';
+            text += '*═══════════════════════════════════*\n\n';
+
+            activities.forEach((activity, index) => {
+                text += `*${index + 1}. ${activity.equipment.toUpperCase()}*\n`;
+                text += `⏰ ${activity.startTime} → ${activity.endTime}\n`;
+                text += `👨‍🔧 ${activity.technician}\n`;
+                text += `${typeNames[activity.type] || activity.type}\n`;
+                text += `📝 ${activity.description}\n`;
+                if (activity.pendencia) {
+                    text += `⚠️ *Pendência:* ${activity.pendencia}\n`;
+                }
+                text += '\n';
+            });
+
+            text += '*═══════════════════════════════════*\n';
+            text += '✨ _Fim do Relatório_ ✨\n';
+
+            // Copiar para clipboard
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('✅ Relatório copiado! Abra o WhatsApp e cole', 'success');
+                
+                // Abrir WhatsApp Web em nova aba
+                setTimeout(() => {
+                    window.open('https://web.whatsapp.com', '_blank');
+                }, 500);
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                // Fallback: mostrar em um textarea para copiar manualmente
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showNotification('✅ Relatório copiado! Abra o WhatsApp e cole', 'success');
+                setTimeout(() => {
+                    window.open('https://web.whatsapp.com', '_blank');
+                }, 500);
+            });
+        }
         
         // Inicialização
         document.addEventListener('DOMContentLoaded', () => {
@@ -951,7 +1160,9 @@
             
             // Event listeners
             activityForm.addEventListener('submit', addActivity);
-            exportPdfButton.addEventListener('click', exportToPDF);
+            exportPdfButton.addEventListener('click', () => exportToPDF(false));
+            document.getElementById('export-pdf-whatsapp').addEventListener('click', () => exportToPDF(true));
+            document.getElementById('export-whatsapp').addEventListener('click', exportToWhatsApp);
             printReportButton.addEventListener('click', printReport);
             clearReportButton.addEventListener('click', clearReport);
         });
@@ -961,6 +1172,28 @@
         window.editActivity = editActivity;
         window.saveEditedActivity = saveEditedActivity;
         window.cancelEdit = cancelEdit;
+        
+        // Funções para modal do WhatsApp
+        function showWhatsAppModal() {
+            document.getElementById('whatsappModal').style.display = 'block';
+        }
+
+        function closeWhatsAppModal() {
+            document.getElementById('whatsappModal').style.display = 'none';
+        }
+
+        function confirmWhatsAppShare() {
+            closeWhatsAppModal();
+            exportToWhatsApp();
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modal = document.getElementById('whatsappModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
     </script>
 
 </body>
