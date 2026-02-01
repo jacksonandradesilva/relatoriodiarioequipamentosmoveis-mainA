@@ -431,8 +431,14 @@
             <span class="close-modal" onclick="closeWhatsAppModal()">&times;</span>
             <h2>✅ Relatório Pronto!</h2>
             <p>Seu PDF foi gerado com sucesso!</p>
-            <p>Agora vamos copiar o relatório para o WhatsApp...</p>
+            <p>Para enviar o arquivo, toque em “Compartilhar PDF”. Se não abrir, use “Abrir PDF” e compartilhe pelo botão do navegador.</p>
             <div class="modal-buttons">
+                <button class="btn btn-success" onclick="shareLastPdfToWhatsApp()">
+                    Compartilhar PDF
+                </button>
+                <button class="btn" style="background-color: #6c7a89; color: white;" onclick="openLastPdf()">
+                    Abrir PDF
+                </button>
                 <button class="btn btn-primary" onclick="confirmWhatsAppShare()">
                     Continuar para WhatsApp
                 </button>
@@ -608,6 +614,10 @@
 
         // Array para armazenar as atividades
         let activities = JSON.parse(localStorage.getItem('maintenanceActivities')) || [];
+
+        // Último PDF gerado (para compartilhamento)
+        let lastPdfFile = null;
+        let lastPdfUrl = null;
 
         // Índice do item atualmente em edição (ou null)
         let editingIndex = null;
@@ -856,6 +866,78 @@
                 }
             });
         }
+
+        function isMobileDevice() {
+            return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        }
+
+        function openWhatsApp() {
+            if (isMobileDevice()) {
+                const message = encodeURIComponent('Segue o relatório diário.');
+                const deepLink = `whatsapp://send?text=${message}`;
+                const fallback = `https://wa.me/?text=${message}`;
+
+                // Tenta abrir o app e faz fallback para wa.me
+                window.location.href = deepLink;
+                setTimeout(() => {
+                    window.location.href = fallback;
+                }, 800);
+                return;
+            }
+
+            window.open('https://web.whatsapp.com', '_blank');
+        }
+
+        async function sharePdfFile(pdfFile) {
+            if (!navigator.share) {
+                return false;
+            }
+
+            if (navigator.canShare && !navigator.canShare({ files: [pdfFile] })) {
+                return false;
+            }
+
+            try {
+                await navigator.share({
+                    files: [pdfFile],
+                    title: 'Relatório de Manutenção',
+                    text: 'Relatório diário em PDF.'
+                });
+                return true;
+            } catch (error) {
+                console.error('Erro no compartilhamento:', error);
+                return false;
+            }
+        }
+
+        function setLastPdf(pdfFile) {
+            lastPdfFile = pdfFile;
+            if (lastPdfUrl) {
+                URL.revokeObjectURL(lastPdfUrl);
+            }
+            lastPdfUrl = URL.createObjectURL(pdfFile);
+        }
+
+        function openLastPdf() {
+            if (!lastPdfUrl) {
+                showNotification('Nenhum PDF disponível para abrir.', 'error');
+                return;
+            }
+            window.open(lastPdfUrl, '_blank');
+        }
+
+        async function shareLastPdfToWhatsApp() {
+            if (!lastPdfFile) {
+                showNotification('Nenhum PDF disponível para compartilhar.', 'error');
+                return;
+            }
+
+            const shared = await sharePdfFile(lastPdfFile);
+            if (!shared) {
+                openLastPdf();
+                showNotification('Abra o PDF e compartilhe pelo botão do navegador.', 'success');
+            }
+        }
         
         // Exportar para PDF
         async function exportToPDF(sendToWhatsApp = false) {
@@ -1026,17 +1108,33 @@
                 }
             });
             
-            // Salvar o PDF
+            // Preparar arquivo PDF para compartilhamento
             const fileName = `relatorio_manutencao_${now.toISOString().split('T')[0]}.pdf`;
+            const pdfBlob = doc.output('blob');
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+            setLastPdf(pdfFile);
+
+            if (sendToWhatsApp) {
+                try {
+                    const shared = await sharePdfFile(pdfFile);
+                    if (shared) {
+                        showNotification('Compartilhamento aberto. Selecione o WhatsApp.', 'success');
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Erro ao compartilhar PDF:', error);
+                }
+            }
+
+            // Salvar o PDF (fallback)
             doc.save(fileName);
-            
             showNotification('PDF gerado com sucesso!', 'success');
 
             // Se solicitado, mostrar modal para compartilhar no WhatsApp
             if (sendToWhatsApp) {
                 setTimeout(() => {
                     showWhatsAppModal();
-                }, 1500);
+                }, 800);
             }
         }
         
@@ -1130,9 +1228,9 @@
             navigator.clipboard.writeText(text).then(() => {
                 showNotification('✅ Relatório copiado! Abra o WhatsApp e cole', 'success');
                 
-                // Abrir WhatsApp Web em nova aba
+                // Abrir WhatsApp
                 setTimeout(() => {
-                    window.open('https://web.whatsapp.com', '_blank');
+                    openWhatsApp();
                 }, 500);
             }).catch(err => {
                 console.error('Erro ao copiar:', err);
@@ -1147,7 +1245,7 @@
                 document.body.removeChild(textarea);
                 showNotification('✅ Relatório copiado! Abra o WhatsApp e cole', 'success');
                 setTimeout(() => {
-                    window.open('https://web.whatsapp.com', '_blank');
+                    openWhatsApp();
                 }, 500);
             });
         }
@@ -1172,6 +1270,8 @@
         window.editActivity = editActivity;
         window.saveEditedActivity = saveEditedActivity;
         window.cancelEdit = cancelEdit;
+        window.shareLastPdfToWhatsApp = shareLastPdfToWhatsApp;
+        window.openLastPdf = openLastPdf;
         
         // Funções para modal do WhatsApp
         function showWhatsAppModal() {
@@ -1184,6 +1284,10 @@
 
         function confirmWhatsAppShare() {
             closeWhatsAppModal();
+            if (lastPdfFile) {
+                shareLastPdfToWhatsApp();
+                return;
+            }
             exportToWhatsApp();
         }
 
